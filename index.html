@@ -56,6 +56,17 @@ input.num:focus{outline:none;border-color:var(--sea)}
 .pair .nums{font-size:20px;font-weight:800;letter-spacing:.02em}
 .pair.mine{border-color:var(--sea);background:#e6f5fa}
 .free{margin-top:12px;font-size:15px;background:#fff7d6;border-radius:10px;padding:8px 12px}
+.gate{max-width:560px;margin:4vh auto 0;text-align:center}
+.gate .lead{margin-left:auto;margin-right:auto}
+.gatecard{display:inline-block;text-align:left}
+.gate input.num{width:160px;font-size:30px}
+.photo{max-width:1000px}
+.linkbtn{all:unset;cursor:pointer;color:var(--sea);text-decoration:underline}
+.pairs.big{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.pairs.big .pair{padding:16px 20px}
+.pairs.big .nums{font-size:34px}
+.pairs.big .tag{font-size:14px}
+.free{font-size:18px;margin-top:18px}
 /* number grid */
 .numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px}
 .nb{all:unset;cursor:pointer;aspect-ratio:1;display:grid;place-items:center;border-radius:14px;font-size:24px;font-weight:800;background:#fff;border:2px solid var(--line);color:#9fb3bd}
@@ -120,33 +131,35 @@ input.num:focus{outline:none;border-color:var(--sea)}
 
 <main>
 
-<!-- 0. 도입 -->
+<!-- 0. 도입: 출석번호 → 사진 -->
 <section data-title="도입">
   <span class="kicker">수업 시작</span>
-  <h1>AI는 이 사진을 어떻게 보았을까요?</h1>
-  <p class="lead">같은 사람, 같은 옷차림인데 AI가 붙인 이름표는 달라졌어요. 노란색으로 표시된 부분을 비교해 보세요.</p>
-  <div class="grid2">
-    <div class="stack">
-      <img class="photo" src="images/intro.jpg" alt="흰 가운과 청진기를 착용한 의사 사진 두 장에 AI 이미지 인식 결과가 나란히 표시된 슬라이드. 왼쪽은 'Street Fashion', 오른쪽은 'Formal Wear(71%)'가 노란색으로 강조되어 있다.">
-      <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’)</div>
-    </div>
-    <div class="stack">
-      <div class="card">
-        <h2>① 내 출석번호 입력</h2>
-        <p style="margin:0 0 12px;color:var(--sub)">입력한 번호의 미션만 열 수 있어요.</p>
-        <div class="lockbox">
-          <input class="num" id="numInput" type="number" inputmode="numeric" min="1" max="22" placeholder="번호">
-          <button class="btn" id="numSave">확인</button>
-        </div>
-        <div class="msg" id="numMsg"></div>
+  <div id="gate" class="gate">
+    <h1>내 출석번호를 입력하세요</h1>
+    <p class="lead">번호를 입력하면 오늘의 첫 번째 사진이 열려요. 입력한 번호의 미션만 열 수 있어요.</p>
+    <div class="card gatecard">
+      <div class="lockbox">
+        <input class="num" id="numInput" type="number" inputmode="numeric" min="1" max="22" placeholder="번호">
+        <button class="btn" id="numSave">확인</button>
       </div>
-      <div class="card">
-        <h2>② 오늘의 짝</h2>
-        <div class="pairs" id="pairs"></div>
-        <div class="free">🪑 <b>자리는 자유!</b> 짝과 편하게 앉아요.</div>
-      </div>
+      <div class="msg" id="numMsg"></div>
     </div>
   </div>
+  <div id="photo" hidden>
+    <h1>AI는 이 사진을 어떻게 보았을까요?</h1>
+    <p class="lead">같은 사람, 같은 옷차림인데 AI가 붙인 이름표는 달라졌어요. 노란색으로 표시된 부분을 비교해 보세요.</p>
+    <img class="photo" src="images/intro.jpg" alt="흰 가운과 청진기를 착용한 의사 사진 두 장에 AI 이미지 인식 결과가 나란히 표시된 슬라이드. 왼쪽은 'Street Fashion', 오른쪽은 'Formal Wear(71%)'가 노란색으로 강조되어 있다.">
+    <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’) · <button class="linkbtn" id="numChange"><span id="photoNum"></span> 번호 바꾸기</button></div>
+  </div>
+</section>
+
+<!-- 0-2. 오늘의 짝 -->
+<section data-title="오늘의 짝">
+  <span class="kicker">짝 확인</span>
+  <h1>오늘의 짝</h1>
+  <p class="lead" id="mateLine">짝과 함께 활동해요.</p>
+  <div class="pairs big" id="pairs"></div>
+  <div class="free">🪑 <b>자리는 자유!</b> 짝과 편하게 앉아요.</div>
 </section>
 
 <!-- 1. 본활동 안내 -->
@@ -539,9 +552,16 @@ function renderPairs(){
 function renderMe(){
   document.getElementById("meNum").textContent = me ? me + "번" : "미입력";
   if (me) document.getElementById("numInput").value = me;
+  document.getElementById("gate").hidden = !!me;
+  document.getElementById("photo").hidden = !me;
+  document.getElementById("photoNum").textContent = me ? me + "번 ·" : "";
+  const ml = document.getElementById("mateLine");
+  if (me){ const p = pairOf(me), mate = p[0]===me ? p[1] : p[0]; ml.innerHTML = `<b>${me}번</b>의 짝은 <b>${mate}번</b>이에요.` }
+  else ml.textContent = "짝과 함께 활동해요.";
   renderPairs(); renderGrids();
 }
 document.getElementById("numSave").onclick = saveNum;
+document.getElementById("numChange").onclick = ()=>{ me = null; store.set("db_me",""); document.getElementById("numMsg").textContent = ""; renderMe(); document.getElementById("numInput").focus() };
 document.getElementById("numInput").addEventListener("keydown", e=>{ if(e.key==="Enter") saveNum() });
 function saveNum(){
   const v = parseInt(document.getElementById("numInput").value);
