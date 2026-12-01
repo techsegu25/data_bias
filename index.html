@@ -133,7 +133,7 @@ nav button.locked{opacity:.35;cursor:not-allowed}
 <header>
   <div class="bar">
     <div class="brand">🌊 데이터 편향 · 해양생태 보호 분류하기</div>
-    <div class="me" id="meBadge">학번 <b id="meNum">미입력</b><span class="sync" id="syncChip">연결 중…</span></div>
+    <div class="me" id="meBadge"><span id="meWrap">학번 <b id="meNum">미입력</b></span><span class="sync" id="syncChip">연결 중…</span></div>
   </div>
   <nav><ol id="nav"></ol></nav>
 </header>
@@ -593,6 +593,7 @@ function renderPairs(){
 function renderMe(){
   document.getElementById("meNum").textContent = me ? (myId || me + "번") : "미입력";
   if (me) document.getElementById("numInput").value = myId;
+  document.getElementById("meWrap").style.display = (teacher && !me) ? "none" : "";
   const showPhoto = !!me || teacher;   // 선생님 화면은 학번 없이 바로 사진
   document.getElementById("gate").hidden = showPhoto;
   document.getElementById("photo").hidden = !showPhoto;
