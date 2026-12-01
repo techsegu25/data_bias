@@ -593,8 +593,10 @@ function renderPairs(){
 function renderMe(){
   document.getElementById("meNum").textContent = me ? (myId || me + "번") : "미입력";
   if (me) document.getElementById("numInput").value = myId;
-  document.getElementById("gate").hidden = !!me;
-  document.getElementById("photo").hidden = !me;
+  const showPhoto = !!me || teacher;   // 선생님 화면은 학번 없이 바로 사진
+  document.getElementById("gate").hidden = showPhoto;
+  document.getElementById("photo").hidden = !showPhoto;
+  document.getElementById("numChange").style.display = me ? "" : "none";
   document.getElementById("photoNum").textContent = me ? (myId || me + "번") + " ·" : "";
   const ml = document.getElementById("mateLine");
   if (me){ const p = pairOf(me), mate = p[0]===me ? p[1] : p[0]; ml.innerHTML = `<b>${me}번</b>의 짝은 <b>${mate}번</b>이에요.` }
@@ -735,7 +737,7 @@ const tPanel = document.getElementById("tPanel");
 function renderTPanel(){ document.getElementById("tOff").hidden = teacher; document.getElementById("tOnBox").hidden = !teacher }
 document.getElementById("tBtn").onclick = ()=>{ tPanel.hidden = !tPanel.hidden; renderTPanel(); if(!teacher) document.getElementById("tCode").focus() };
 function teacherOn(){
-  teacher = true; store.set("db_teacher","1"); renderTPanel(); refreshLocks(); broadcast(cur);
+  teacher = true; store.set("db_teacher","1"); renderTPanel(); renderMe(); refreshLocks(); broadcast(cur);
   toast("📡 선생님 모드: 지금 페이지를 학생 화면에 보냈어요");
 }
 document.getElementById("tOn").onclick = ()=>{
@@ -744,7 +746,7 @@ document.getElementById("tOn").onclick = ()=>{
 };
 document.getElementById("tCode").addEventListener("keydown", e=>{ if(e.key==="Enter") document.getElementById("tOn").click() });
 document.getElementById("tResend").onclick = ()=>{ broadcast(cur); toast("학생 화면을 " + (cur+1) + "페이지로 맞췄어요"); tPanel.hidden = true };
-document.getElementById("tExit").onclick = ()=>{ teacher = false; store.set("db_teacher",""); renderTPanel(); tPanel.hidden = true; go(Math.min(cur, teacherPage), true) };
+document.getElementById("tExit").onclick = ()=>{ teacher = false; store.set("db_teacher",""); renderTPanel(); renderMe(); tPanel.hidden = true; go(Math.min(cur, teacherPage), true) };
 
 /* ===== 패들렛 ===== */
 [1,2].forEach(k=>{
