@@ -73,7 +73,8 @@ input.num:focus{outline:none;border-color:var(--sea)}
 .mission .who{font-size:15px;opacity:.85;margin-top:2px}
 .mission .task{background:#fff;color:var(--ink);border-radius:16px;padding:20px;margin:18px 0;font-size:21px;font-weight:800;line-height:1.45}
 .mission .common{font-size:15px;opacity:.9}
-.mission .close{position:absolute;top:14px;right:16px}
+.mission .close{position:absolute;top:14px;right:16px;z-index:2}
+.mission .lock{padding-right:90px}
 /* answers */
 .lockbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lockbox input{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:160px}
@@ -81,9 +82,9 @@ input.num:focus{outline:none;border-color:var(--sea)}
 .anspair .h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f2f8fa;font-weight:800}
 .anspair .rows{display:none}
 .anspair.open .rows{display:block}
-.arow{display:grid;grid-template-columns:54px 92px 1fr;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.arow{display:grid;grid-template-columns:54px 108px 1fr;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
 .arow .n{font-weight:800;font-size:18px}
-.chip{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;text-align:center}
+.chip{display:inline-block;white-space:nowrap;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;text-align:center}
 .chip.a{background:#dcfce7;color:var(--good)}
 .chip.i{background:#ffedd5;color:var(--bad)}
 .arow .t{font-size:15px}
@@ -642,6 +643,10 @@ function applyTeacher(){
 renderMe(); applyTeacher();
 const start = parseInt(location.hash.slice(1));
 go(start >= 1 && start <= sections.length ? start-1 : 0);
+window.addEventListener("hashchange", ()=>{
+  const h = parseInt(location.hash.slice(1));
+  if (h >= 1 && h <= sections.length && h-1 !== cur) go(h-1);
+});
 </script>
 </body>
 </html>
