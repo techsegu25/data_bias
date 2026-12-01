@@ -67,6 +67,15 @@ input.num:focus{outline:none;border-color:var(--sea)}
 .pairs.big .nums{font-size:34px}
 .pairs.big .tag{font-size:14px}
 .free{font-size:18px;margin-top:18px}
+.sync{font-size:13px;border-radius:999px;padding:2px 10px;margin-left:10px;white-space:nowrap;background:rgba(255,255,255,.15)}
+.sync.ok{background:#16a34a}.sync.warn{background:#b45309}.sync.t{background:#7c3aed}
+nav button.locked{opacity:.35;cursor:not-allowed}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.tpanel{position:fixed;right:16px;bottom:70px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.15);z-index:30;width:280px}
+.tpanel input{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:10px;width:100%;margin:8px 0}
+.footer-nav .mid{display:flex;align-items:center;gap:10px}
+.tbtn{all:unset;cursor:pointer;font-size:13px;color:var(--sub);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
 /* number grid */
 .numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px}
 .nb{all:unset;cursor:pointer;aspect-ratio:1;display:grid;place-items:center;border-radius:14px;font-size:24px;font-weight:800;background:#fff;border:2px solid var(--line);color:#9fb3bd}
@@ -124,7 +133,7 @@ input.num:focus{outline:none;border-color:var(--sea)}
 <header>
   <div class="bar">
     <div class="brand">🌊 데이터 편향 · 해양생태 보호 분류하기</div>
-    <div class="me" id="meBadge">학번 <b id="meNum">미입력</b></div>
+    <div class="me" id="meBadge">학번 <b id="meNum">미입력</b><span class="sync" id="syncChip">연결 중…</span></div>
   </div>
   <nav><ol id="nav"></ol></nav>
 </header>
@@ -422,9 +431,24 @@ input.num:focus{outline:none;border-color:var(--sea)}
 
 <div class="footer-nav"><div class="in">
   <button class="btn ghost small" id="prev">← 이전</button>
-  <span class="pos" id="pos"></span>
+  <span class="mid"><span class="pos" id="pos"></span><button class="tbtn" id="tBtn">선생님</button></span>
   <button class="btn small" id="next">다음 →</button>
 </div></div>
+
+<div class="tpanel" id="tPanel" hidden>
+  <b>선생님 모드</b>
+  <div id="tOff">
+    <div class="caption" style="margin:4px 0 0">선생님이 페이지를 넘기면 학생 화면도 함께 넘어가요.</div>
+    <input type="password" id="tCode" placeholder="선생님 코드">
+    <button class="btn small" id="tOn">켜기</button> <span class="msg err" id="tMsg"></span>
+  </div>
+  <div id="tOnBox" hidden>
+    <div class="caption" style="margin:6px 0 10px">켜져 있어요. 지금 보이는 페이지가 학생 화면에 보내져요.</div>
+    <button class="btn small ghost" id="tResend">학생 화면 다시 맞추기</button>
+    <button class="btn small ghost" id="tExit" style="margin-top:8px">선생님 모드 끄기</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true">
   <div class="mission">
@@ -439,7 +463,8 @@ input.num:focus{outline:none;border-color:var(--sea)}
 
 <script>
 /* ===== 설정 ===== */
-const TEACHER_CODE = "ocean";       // 정답 페이지 공개 코드
+const TEACHER_CODE = "ocean";       // 선생님 코드 (선생님 모드 · 정답 공개)
+const SYNC_TOPIC = "databias-techsegu25-m4q8z2";  // 실시간 페이지 연동 채널 (ntfy.sh)
 const PADLET = {1: "https://padlet.com/techsegu25/padlet-s025yx0936cmckkw00wu", 2: "https://padlet.com/techsegu25/padlet-s025yx3u0b2ap9ysjzhw"};      // 패들렛 주소
 const PAIRS = [[2,6],[1,15],[3,11],[4,10],[5,13],[7,17],[8,14],[12,16],[18,22],[19,21]];
 const VALID = PAIRS.flat().sort((a,b)=>a-b);
@@ -520,8 +545,15 @@ sections.forEach((s,i)=>{
   li.appendChild(b); nav.appendChild(li);
 });
 let cur = 0;
-function go(i){
-  cur = Math.max(0, Math.min(sections.length-1, i));
+let teacherPage = 0;     // 선생님이 보고 있는 페이지
+let syncState = "connecting";  // connecting | ok | off
+function canGo(i){ return teacher || syncState === "off" || i <= teacherPage }
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove("on"),1800) }
+function go(i, fromSync){
+  i = Math.max(0, Math.min(sections.length-1, i));
+  if (!fromSync && !canGo(i)){ toast("🔒 선생님이 넘겨 줄 때까지 기다려요"); history.replaceState(null,"","#"+(cur+1)); return }
+  if (fromSync && i !== cur) closeModal();
+  cur = i;
   sections.forEach((s,j)=>s.classList.toggle("on", j===cur));
   [...nav.querySelectorAll("button")].forEach((b,j)=>b.setAttribute("aria-current", j===cur));
   nav.querySelectorAll("button")[cur].scrollIntoView({inline:"center",block:"nearest"});
@@ -530,6 +562,13 @@ function go(i){
   document.getElementById("pos").textContent = (cur+1) + " / " + sections.length;
   history.replaceState(null, "", "#" + (cur+1));
   window.scrollTo({top:0});
+  refreshLocks();
+  if (teacher && !fromSync) broadcast(cur);
+}
+function refreshLocks(){
+  [...nav.querySelectorAll("button")].forEach((b,j)=>b.classList.toggle("locked", !canGo(j)));
+  document.getElementById("next").disabled = cur===sections.length-1 || !canGo(cur+1);
+  applyTeacher();
 }
 document.getElementById("prev").onclick = ()=>go(cur-1);
 document.getElementById("next").onclick = ()=>go(cur+1);
@@ -635,7 +674,7 @@ document.querySelectorAll("[data-answer]").forEach(sec=>{
   const rv = sec.querySelector("[data-reveal]");
   if (rv) rv.querySelector("[data-revealbtn]").onclick = ()=>rv.classList.toggle("open");
   const tryUnlock = ()=>{
-    if (sec.querySelector("[data-code]").value.trim() === TEACHER_CODE){ teacher = true; store.set("db_teacher","1"); applyTeacher() }
+    if (sec.querySelector("[data-code]").value.trim() === TEACHER_CODE){ teacherOn() }
     else sec.querySelector("[data-lockmsg]").textContent = "코드가 맞지 않아요.";
   };
   sec.querySelector("[data-unlock]").onclick = tryUnlock;
@@ -643,11 +682,69 @@ document.querySelectorAll("[data-answer]").forEach(sec=>{
 });
 function applyTeacher(){
   document.querySelectorAll("[data-answer]").forEach(sec=>{
-    sec.querySelector("[data-lock]").hidden = teacher;
-    sec.querySelector("[data-lock]").style.display = teacher ? "none" : "";
-    sec.querySelector("[data-content]").hidden = !teacher;
+    const show = teacher || (syncState === "ok" && sections.indexOf(sec) <= teacherPage);
+    sec.querySelector("[data-lock]").style.display = show ? "none" : "";
+    sec.querySelector("[data-content]").hidden = !show;
   });
+  if (typeof syncChip === "function") syncChip();
 }
+
+/* ===== 실시간 페이지 연동 (ntfy.sh) ===== */
+const NTFY = "https://ntfy.sh/" + SYNC_TOPIC;
+function syncChip(){
+  const c = document.getElementById("syncChip");
+  if (teacher){ c.className = "sync t"; c.textContent = "📡 선생님 모드" }
+  else if (syncState === "ok"){ c.className = "sync ok"; c.textContent = "🔗 선생님 화면 연동" }
+  else if (syncState === "off"){ c.className = "sync warn"; c.textContent = "연동 끊김 · 자유 이동" }
+  else { c.className = "sync"; c.textContent = "연결 중…" }
+}
+function broadcast(p){
+  clearTimeout(broadcast.h);
+  broadcast.h = setTimeout(()=>{
+    fetch(NTFY, {method:"POST", body: "p" + p}).then(r=>{ if(!r.ok) throw 0 }).catch(()=>toast("⚠️ 학생 화면에 보내지 못했어요. 인터넷 연결을 확인하세요."));
+  }, 250);
+}
+function onTeacherPage(p){
+  if (isNaN(p) || p < 0 || p >= sections.length) return;
+  teacherPage = p;
+  if (!teacher) go(p, true); else refreshLocks();
+}
+function parseMsg(m){ return (m && m[0]==="p") ? parseInt(m.slice(1)) : NaN }
+let es = null, offTimer = null;
+function startSync(){
+  // 마지막으로 보낸 페이지 불러오기
+  fetch(NTFY + "/json?poll=1&since=12h").then(r=>r.text()).then(t=>{
+    const lines = t.trim().split("\n").filter(Boolean).map(l=>{ try{return JSON.parse(l)}catch(e){return null} }).filter(d=>d && d.event==="message");
+    syncState = "ok"; clearTimeout(offTimer);
+    if (lines.length) onTeacherPage(parseMsg(lines[lines.length-1].message)); else refreshLocks();
+  }).catch(()=>{});
+  // 실시간 구독
+  es = new EventSource(NTFY + "/sse");
+  es.onopen = ()=>{ syncState = "ok"; clearTimeout(offTimer); refreshLocks() };
+  es.onmessage = e=>{ try{ const d = JSON.parse(e.data); if (d.event==="message") onTeacherPage(parseMsg(d.message)) }catch(err){} };
+  es.onerror = ()=>{
+    if (syncState === "ok"){ syncState = "connecting"; refreshLocks() }
+    clearTimeout(offTimer);
+    offTimer = setTimeout(()=>{ if (syncState !== "ok"){ syncState = "off"; refreshLocks() } }, 8000);
+  };
+  offTimer = setTimeout(()=>{ if (syncState !== "ok"){ syncState = "off"; refreshLocks() } }, 8000);
+}
+
+/* ===== 선생님 모드 ===== */
+const tPanel = document.getElementById("tPanel");
+function renderTPanel(){ document.getElementById("tOff").hidden = teacher; document.getElementById("tOnBox").hidden = !teacher }
+document.getElementById("tBtn").onclick = ()=>{ tPanel.hidden = !tPanel.hidden; renderTPanel(); if(!teacher) document.getElementById("tCode").focus() };
+function teacherOn(){
+  teacher = true; store.set("db_teacher","1"); renderTPanel(); refreshLocks(); broadcast(cur);
+  toast("📡 선생님 모드: 지금 페이지를 학생 화면에 보냈어요");
+}
+document.getElementById("tOn").onclick = ()=>{
+  if (document.getElementById("tCode").value.trim() === TEACHER_CODE){ teacherOn(); tPanel.hidden = true }
+  else document.getElementById("tMsg").textContent = "코드가 맞지 않아요.";
+};
+document.getElementById("tCode").addEventListener("keydown", e=>{ if(e.key==="Enter") document.getElementById("tOn").click() });
+document.getElementById("tResend").onclick = ()=>{ broadcast(cur); toast("학생 화면을 " + (cur+1) + "페이지로 맞췄어요"); tPanel.hidden = true };
+document.getElementById("tExit").onclick = ()=>{ teacher = false; store.set("db_teacher",""); renderTPanel(); tPanel.hidden = true; go(Math.min(cur, teacherPage), true) };
 
 /* ===== 패들렛 ===== */
 [1,2].forEach(k=>{
@@ -663,9 +760,10 @@ function applyTeacher(){
   }
 });
 
-renderMe(); applyTeacher();
+renderMe(); applyTeacher(); startSync();
 const start = parseInt(location.hash.slice(1));
-go(start >= 1 && start <= sections.length ? start-1 : 0);
+if (teacher) go(start >= 1 && start <= sections.length ? start-1 : 0, true);
+else go(0, true);
 window.addEventListener("hashchange", ()=>{
   const h = parseInt(location.hash.slice(1));
   if (h >= 1 && h <= sections.length && h-1 !== cur) go(h-1);
