@@ -140,6 +140,15 @@ nav button.locked{opacity:.35;cursor:not-allowed}
 
 <main>
 
+<!-- 0-2. 오늘의 짝 -->
+<section data-title="오늘의 짝">
+  <span class="kicker">짝 확인</span>
+  <h1>오늘의 짝</h1>
+  <p class="lead" id="mateLine">짝과 함께 활동해요.</p>
+  <div class="pairs big" id="pairs"></div>
+  <div class="free">🪑 <b>자리는 자유!</b> 짝과 편하게 앉아요.</div>
+</section>
+
 <!-- 0. 도입: 학번 → 사진 -->
 <section data-title="도입">
   <span class="kicker">수업 시작</span>
@@ -161,15 +170,6 @@ nav button.locked{opacity:.35;cursor:not-allowed}
     <img class="photo" src="images/intro.jpg" alt="흰 가운과 청진기를 착용한 의사 사진 두 장에 AI 이미지 인식 결과가 나란히 표시된 슬라이드. 왼쪽은 'Street Fashion', 오른쪽은 'Formal Wear(71%)'가 노란색으로 강조되어 있다.">
     <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’) · <button class="linkbtn" id="numChange"><span id="photoNum"></span> 학번 바꾸기</button></div>
   </div>
-</section>
-
-<!-- 0-2. 오늘의 짝 -->
-<section data-title="오늘의 짝">
-  <span class="kicker">짝 확인</span>
-  <h1>오늘의 짝</h1>
-  <p class="lead" id="mateLine">짝과 함께 활동해요.</p>
-  <div class="pairs big" id="pairs"></div>
-  <div class="free">🪑 <b>자리는 자유!</b> 짝과 편하게 앉아요.</div>
 </section>
 
 <!-- 1. 본활동 안내 -->
@@ -638,7 +638,7 @@ function renderGrids(){
     });
     const m = g.parentElement.querySelector("[data-gridmsg]");
     m.className = "msg" + (me ? " ok" : " err");
-    m.innerHTML = me ? `${me}번 버튼만 열려 있어요.` : `먼저 <a href="#1" onclick="go(0);return false">첫 페이지</a>에서 학번을 입력하세요.`;
+    m.innerHTML = me ? `${me}번 버튼만 열려 있어요.` : `먼저 <a href="#2" onclick="go(1);return false">도입 페이지</a>에서 학번을 입력하세요.`;
   });
 }
 function openMission(act, n){
