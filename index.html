@@ -262,7 +262,7 @@ nav button.locked{opacity:.35;cursor:not-allowed}
           <li>내 번호를 눌러 비밀 미션 확인하기</li>
           <li>Code.org에서 미션대로 ‘물고기 / 물고기 아님’ 분류하기</li>
           <li>훈련이 끝나면 AI 결과 화면을 <b>캡처</b>하기</li>
-          <li>캡처한 화면을 패들렛 우리 조 칸에 올리기</li>
+          <li>캡처한 화면을 패들렛의 <b>‘①물고기 · 우리 조’</b> 칸에 올리기</li>
         </ol>
       </div>
     </div>
@@ -273,12 +273,12 @@ nav button.locked{opacity:.35;cursor:not-allowed}
 <section data-title="전체공유 ①">
   <span class="kicker">전체공유 ①</span>
   <h1>짝의 비밀 미션을 맞혀 보세요</h1>
-  <p class="lead">패들렛의 우리 조 칸에 결과 캡처를 올리고, <b>짝의 게시물에 댓글로</b> 짝의 미션이 무엇이었을지 써 주세요.</p>
+  <p class="lead">패들렛의 <b>‘①물고기 · 우리 조’</b> 칸에 결과 캡처를 올리고, <b>짝의 게시물에 댓글로</b> 짝의 미션이 무엇이었을지 써 주세요.</p>
   <div class="grid2">
     <div class="card stack">
-      <a class="btn" data-padlet="1" href="#" target="_blank" rel="noopener">📌 패들렛 ① 열기 ↗</a>
+      <a class="btn" data-padlet="1" href="#" target="_blank" rel="noopener">📌 패들렛 열기 ↗</a>
       <div class="url" data-padlet-url="1"></div>
-      <img class="qr" data-padlet-qr="1" alt="패들렛 ① QR코드" style="display:none">
+      <img class="qr" data-padlet-qr="1" alt="패들렛 QR코드" style="display:none">
     </div>
     <div class="card">
       <h3>댓글 쓰는 방법 (서술형)</h3>
@@ -332,7 +332,7 @@ nav button.locked{opacity:.35;cursor:not-allowed}
           <li>내 번호를 눌러 새 비밀 미션 확인하기</li>
           <li>Code.org에서 미션대로 ‘해양생물 / 해양생물 아님’ 분류하기</li>
           <li>훈련이 끝나면 AI 결과 화면을 <b>캡처</b>하기</li>
-          <li>캡처한 화면을 패들렛 ② 우리 조 칸에 올리기</li>
+          <li>캡처한 화면을 같은 패들렛의 <b>‘②해양생물 · 우리 조’</b> 칸에 올리기</li>
         </ol>
       </div>
     </div>
@@ -343,12 +343,12 @@ nav button.locked{opacity:.35;cursor:not-allowed}
 <section data-title="전체공유 ②">
   <span class="kicker">전체공유 ②</span>
   <h1>이번에도 짝의 미션을 맞혀 보세요</h1>
-  <p class="lead">패들렛 ②의 우리 조 칸에 결과 캡처를 올리고, 짝의 게시물에 댓글로 짝의 미션을 추리해 써 주세요.</p>
+  <p class="lead">같은 패들렛의 <b>‘②해양생물 · 우리 조’</b> 칸에 결과 캡처를 올리고, 짝의 게시물에 댓글로 짝의 미션을 추리해 써 주세요. (오른쪽으로 넘기면 ② 칸이 나와요)</p>
   <div class="grid2">
     <div class="card stack">
-      <a class="btn" data-padlet="2" href="#" target="_blank" rel="noopener">📌 패들렛 ② 열기 ↗</a>
+      <a class="btn" data-padlet="2" href="#" target="_blank" rel="noopener">📌 패들렛 열기 ↗</a>
       <div class="url" data-padlet-url="2"></div>
-      <img class="qr" data-padlet-qr="2" alt="패들렛 ② QR코드" style="display:none">
+      <img class="qr" data-padlet-qr="2" alt="패들렛 QR코드" style="display:none">
     </div>
     <div class="card">
       <h3>댓글 쓰는 방법 (서술형)</h3>
@@ -465,7 +465,7 @@ nav button.locked{opacity:.35;cursor:not-allowed}
 /* ===== 설정 ===== */
 const TEACHER_CODE = "ocean";       // 선생님 코드 (선생님 모드 · 정답 공개)
 const SYNC_TOPIC = "databias-techsegu25-m4q8z2";  // 실시간 페이지 연동 채널 (ntfy.sh)
-const PADLET = {1: "https://padlet.com/techsegu25/padlet-s025yx0936cmckkw00wu", 2: "https://padlet.com/techsegu25/padlet-s025yx3u0b2ap9ysjzhw"};      // 패들렛 주소
+const PADLET = {1: "https://padlet.com/techsegu25/padlet-s025yx0936cmckkw00wu", 2: "https://padlet.com/techsegu25/padlet-s025yx0936cmckkw00wu"};      // 패들렛 주소
 const PAIRS = [[2,6],[1,15],[3,11],[4,10],[5,13],[7,17],[8,14],[12,16],[18,22],[19,21]];
 const VALID = PAIRS.flat().sort((a,b)=>a-b);
 
@@ -756,7 +756,7 @@ document.getElementById("tExit").onclick = ()=>{ teacher = false; store.set("db_
   const q = document.querySelector(`[data-padlet-qr="${k}"]`);
   if (PADLET[k]){
     a.href = PADLET[k]; u.textContent = PADLET[k];
-    q.src = `images/qr_padlet${k}.svg`; q.style.display = "";
+    q.src = "images/qr_padlet1.svg"; q.style.display = "";
   } else {
     a.setAttribute("aria-disabled","true"); a.removeAttribute("href");
     u.textContent = "선생님이 패들렛 주소를 알려줄 거예요.";
