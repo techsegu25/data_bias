@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이터 편향 – 해양생태 보호 분류하기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --ink:#0d2a3a; --sub:#4a6475; --line:#d6e4ea; --bg:#f3f8fa; --card:#fff;
+  --sea:#0a6c8f; --sea2:#0e8fb3; --deep:#06364a; --sand:#f2e6c9;
+  --good:#1f8a5b; --bad:#c2410c; --warn:#fde68a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
+.bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.brand{font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.me{margin-left:auto;font-size:14px;opacity:.9;white-space:nowrap}
+.me b{background:#fff;color:var(--deep);border-radius:999px;padding:2px 10px;margin-left:4px}
+nav{background:#0b4a63;overflow-x:auto}
+nav ol{list-style:none;margin:0 auto;padding:0 12px;display:flex;gap:2px;max-width:1180px}
+nav button{all:unset;cursor:pointer;color:#cfe6ef;font-size:14px;padding:9px 12px;white-space:nowrap;border-bottom:3px solid transparent}
+nav button:hover{color:#fff}
+nav button[aria-current="true"]{color:#fff;border-bottom-color:#7dd3fc;font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 110px}
+section{display:none}
+section.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{display:inline-block;font-size:13px;font-weight:700;color:var(--sea);background:#e0f2f8;border-radius:999px;padding:3px 12px;margin-bottom:8px}
+h1{font-size:clamp(26px,3.6vw,40px);letter-spacing:-.03em;margin:0 0 10px;line-height:1.25}
+h2{font-size:22px;letter-spacing:-.02em;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 8px}
+p.lead{font-size:18px;color:var(--sub);margin:0 0 22px;max-width:62ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.grid2{display:grid;grid-template-columns:1.45fr 1fr;gap:20px;align-items:start}
+.grid2.even{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.grid2,.grid2.even{grid-template-columns:1fr}}
+.stack>*+*{margin-top:18px}
+img.photo{width:100%;border-radius:12px;display:block;border:1px solid var(--line)}
+.caption{font-size:14px;color:var(--sub);margin-top:8px}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--sea);color:#fff;font-weight:700;border-radius:12px;padding:12px 18px;font-size:16px;text-align:center}
+.btn:hover{background:var(--sea2)}
+.btn.ghost{background:#fff;color:var(--sea);border:1.5px solid var(--sea)}
+.btn.small{padding:7px 12px;font-size:14px;border-radius:10px}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+input.num{font:inherit;font-size:22px;font-weight:700;width:120px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;text-align:center}
+input.num:focus{outline:none;border-color:var(--sea)}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+/* pairs */
+.pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pair{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fbfdfe}
+.pair .tag{font-size:12px;font-weight:700;color:var(--sub);min-width:30px}
+.pair .nums{font-size:20px;font-weight:800;letter-spacing:.02em}
+.pair.mine{border-color:var(--sea);background:#e6f5fa}
+.free{margin-top:12px;font-size:15px;background:#fff7d6;border-radius:10px;padding:8px 12px}
+/* number grid */
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px}
+.nb{all:unset;cursor:pointer;aspect-ratio:1;display:grid;place-items:center;border-radius:14px;font-size:24px;font-weight:800;background:#fff;border:2px solid var(--line);color:#9fb3bd}
+.nb.active{background:var(--sea);border-color:var(--sea);color:#fff;box-shadow:0 6px 18px rgba(10,108,143,.3)}
+.nb.active:hover{transform:translateY(-2px)}
+.nb:disabled{cursor:not-allowed}
+.notice{border-left:4px solid var(--sea);background:#eaf6fa;padding:12px 16px;border-radius:0 12px 12px 0}
+.steps{margin:0;padding-left:22px}
+.steps li{margin:4px 0}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(3,25,36,.72);display:none;place-items:center;z-index:50;padding:18px}
+.modal.on{display:grid}
+.mission{width:min(520px,100%);background:linear-gradient(160deg,#0b4a63,#06364a);color:#fff;border-radius:22px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.4);position:relative}
+.mission .lock{font-size:13px;letter-spacing:.12em;opacity:.8}
+.mission .who{font-size:15px;opacity:.85;margin-top:2px}
+.mission .task{background:#fff;color:var(--ink);border-radius:16px;padding:20px;margin:18px 0;font-size:21px;font-weight:800;line-height:1.45}
+.mission .common{font-size:15px;opacity:.9}
+.mission .close{position:absolute;top:14px;right:16px}
+/* answers */
+.lockbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lockbox input{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:160px}
+.anspair{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.anspair .h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f2f8fa;font-weight:800}
+.anspair .rows{display:none}
+.anspair.open .rows{display:block}
+.arow{display:grid;grid-template-columns:54px 92px 1fr;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.arow .n{font-weight:800;font-size:18px}
+.chip{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;text-align:center}
+.chip.a{background:#dcfce7;color:var(--good)}
+.chip.i{background:#ffedd5;color:var(--bad)}
+.arow .t{font-size:15px}
+.arow .t small{display:block;color:var(--sub)}
+.anslist{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:760px){.anslist{grid-template-columns:1fr}}
+.reveal{border:2px dashed var(--sea);border-radius:16px;padding:20px;background:#fff}
+.reveal .hidden{display:none;margin-top:12px;font-size:20px;font-weight:800;color:var(--deep);background:var(--warn);border-radius:12px;padding:14px 16px}
+.reveal.open .hidden{display:block}
+.qr{width:120px;height:120px;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff}
+.linkrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.url{font-size:14px;color:var(--sub);word-break:break-all}
+.case h3{color:var(--sea)}
+.case p{margin:0 0 10px}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0}
+.qlist li{counter-increment:q;position:relative;padding:14px 16px 14px 56px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px;font-size:18px;font-weight:700}
+.qlist li::before{content:counter(q);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font-size:15px}
+.footer-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-top:1px solid var(--line);z-index:15}
+.footer-nav .in{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:10px 18px;gap:10px}
+.footer-nav .pos{font-size:14px;color:var(--sub)}
+.svgwrap svg{width:100%;height:auto;display:block;border-radius:14px}
+.pill{display:inline-block;background:#e0f2f8;color:var(--sea);font-weight:700;border-radius:8px;padding:1px 8px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">🌊 데이터 편향 · 해양생태 보호 분류하기</div>
+    <div class="me" id="meBadge">출석번호 <b id="meNum">미입력</b></div>
+  </div>
+  <nav><ol id="nav"></ol></nav>
+</header>
+
+<main>
+
+<!-- 0. 도입 -->
+<section data-title="도입">
+  <span class="kicker">수업 시작</span>
+  <h1>AI는 이 사진을 어떻게 보았을까요?</h1>
+  <p class="lead">같은 사람, 같은 옷차림인데 AI가 붙인 이름표는 달라졌어요. 노란색으로 표시된 부분을 비교해 보세요.</p>
+  <div class="grid2">
+    <div class="stack">
+      <img class="photo" src="images/intro.jpg" alt="흰 가운과 청진기를 착용한 의사 사진 두 장에 AI 이미지 인식 결과가 나란히 표시된 슬라이드. 왼쪽은 'Street Fashion', 오른쪽은 'Formal Wear(71%)'가 노란색으로 강조되어 있다.">
+      <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’)</div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h2>① 내 출석번호 입력</h2>
+        <p style="margin:0 0 12px;color:var(--sub)">입력한 번호의 미션만 열 수 있어요.</p>
+        <div class="lockbox">
+          <input class="num" id="numInput" type="number" inputmode="numeric" min="1" max="22" placeholder="번호">
+          <button class="btn" id="numSave">확인</button>
+        </div>
+        <div class="msg" id="numMsg"></div>
+      </div>
+      <div class="card">
+        <h2>② 오늘의 짝</h2>
+        <div class="pairs" id="pairs"></div>
+        <div class="free">🪑 <b>자리는 자유!</b> 짝과 편하게 앉아요.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 1. 본활동 안내 -->
+<section data-title="오늘의 활동">
+  <span class="kicker">생태전환교육 × 인공지능</span>
+  <h1>해양생태 보호 분류하기</h1>
+  <p class="lead">바다에는 물고기와 다양한 해양생물이 살지만, 사람이 버린 쓰레기도 떠다녀요. 오늘은 우리가 직접 AI를 훈련시켜 바다 속 생물과 쓰레기를 구분하게 하고, <b>어떤 데이터로 가르치느냐</b>에 따라 AI가 어떻게 달라지는지 알아봐요.</p>
+  <div class="grid2">
+    <div class="svgwrap card" style="padding:10px">
+      <svg viewBox="0 0 800 460" role="img" aria-label="바다 속 물고기, 거북이, 해파리, 문어, 불가사리 사이로 페트병, 캔, 비닐봉지 같은 쓰레기가 떠다니는 그림">
+        <defs>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset=".45" stop-color="#0e8fb3"/><stop offset="1" stop-color="#06364a"/></linearGradient>
+        </defs>
+        <rect width="800" height="460" fill="url(#sea)"/>
+        <g fill="#fff" opacity=".18"><path d="M0 40 Q100 20 200 40 T400 40 T600 40 T800 40 V0 H0Z"/></g>
+        <g fill="#fff" opacity=".35"><circle cx="160" cy="120" r="5"/><circle cx="170" cy="96" r="3.5"/><circle cx="560" cy="160" r="4"/><circle cx="570" cy="134" r="3"/><circle cx="690" cy="260" r="4"/></g>
+        <path d="M0 400 Q120 370 240 395 T480 392 T800 388 V460 H0Z" fill="#f2e6c9"/>
+        <!-- seaweed -->
+        <g stroke="#1f8a5b" stroke-width="10" fill="none" stroke-linecap="round"><path d="M70 410 Q50 360 75 320 T70 240"/><path d="M100 410 Q120 370 98 330 T105 280"/><path d="M720 400 Q700 350 725 310 T718 250"/></g>
+        <!-- fish orange -->
+        <g transform="translate(190 190)"><ellipse rx="52" ry="30" fill="#fb923c"/><path d="M48 0 L90 -28 L90 28Z" fill="#f97316"/><circle cx="-28" cy="-6" r="6" fill="#fff"/><circle cx="-29" cy="-6" r="3" fill="#0d2a3a"/><path d="M-8 -28 Q8 -48 22 -26" fill="#f97316"/></g>
+        <!-- fish blue -->
+        <g transform="translate(470 250) scale(-1 1)"><ellipse rx="44" ry="24" fill="#3b82f6"/><path d="M40 0 L76 -22 L76 22Z" fill="#2563eb"/><circle cx="-24" cy="-5" r="5" fill="#fff"/><circle cx="-25" cy="-5" r="2.5" fill="#0d2a3a"/></g>
+        <!-- turtle -->
+        <g transform="translate(600 120)"><ellipse rx="56" ry="36" fill="#15803d"/><ellipse rx="44" ry="26" fill="#22c55e" opacity=".6"/><circle cx="66" cy="-6" r="16" fill="#86efac"/><circle cx="72" cy="-10" r="3" fill="#0d2a3a"/><ellipse cx="30" cy="34" rx="18" ry="8" fill="#86efac"/><ellipse cx="-30" cy="34" rx="18" ry="8" fill="#86efac"/><ellipse cx="30" cy="-34" rx="18" ry="8" fill="#86efac"/></g>
+        <!-- jellyfish -->
+        <g transform="translate(330 110)" opacity=".9"><path d="M-36 0 A36 34 0 0 1 36 0 Z" fill="#f9a8d4"/><g stroke="#f9a8d4" stroke-width="4" fill="none" stroke-linecap="round"><path d="M-24 0 q-6 20 0 40 t0 34"/><path d="M-8 0 q6 22 0 44 t0 30"/><path d="M8 0 q-6 22 0 44 t0 30"/><path d="M24 0 q6 20 0 40 t0 34"/></g></g>
+        <!-- octopus -->
+        <g transform="translate(560 350)"><ellipse cy="-24" rx="34" ry="30" fill="#c084fc"/><g stroke="#c084fc" stroke-width="9" fill="none" stroke-linecap="round"><path d="M-26 -4 q-20 20 -34 16"/><path d="M-12 0 q-6 26 -20 32"/><path d="M4 0 q6 26 18 32"/><path d="M20 -4 q20 20 34 14"/></g><circle cx="-11" cy="-26" r="5" fill="#fff"/><circle cx="11" cy="-26" r="5" fill="#fff"/><circle cx="-11" cy="-26" r="2.5" fill="#0d2a3a"/><circle cx="11" cy="-26" r="2.5" fill="#0d2a3a"/></g>
+        <!-- starfish -->
+        <path transform="translate(230 405)" d="M0 -26 L7 -8 L26 -8 L11 4 L17 22 L0 11 L-17 22 L-11 4 L-26 -8 L-7 -8Z" fill="#f43f5e"/>
+        <!-- bottle -->
+        <g transform="translate(400 370) rotate(-25)"><rect x="-14" y="-42" width="28" height="70" rx="10" fill="#bae6fd" opacity=".85"/><rect x="-7" y="-58" width="14" height="18" rx="3" fill="#bae6fd" opacity=".85"/><rect x="-9" y="-66" width="18" height="9" rx="2" fill="#0284c7"/><rect x="-14" y="-12" width="28" height="18" fill="#ef4444" opacity=".8"/></g>
+        <!-- can -->
+        <g transform="translate(110 290) rotate(20)"><rect x="-16" y="-26" width="32" height="52" rx="5" fill="#e5e7eb"/><rect x="-16" y="-8" width="32" height="18" fill="#eab308"/><ellipse cy="-26" rx="16" ry="4" fill="#9ca3af"/></g>
+        <!-- plastic bag -->
+        <g transform="translate(700 230)" opacity=".75"><path d="M-30 -30 Q-36 20 -22 40 Q0 50 22 40 Q36 20 30 -30 Q22 -12 14 -30 Q0 -18 -14 -30 Q-22 -12 -30 -30Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/></g>
+        <!-- net -->
+        <g stroke="#a16207" stroke-width="3" fill="none" opacity=".8"><path d="M300 300 q40 -10 80 6 t70 -4"/><path d="M300 314 q40 -10 80 6 t70 -4"/><path d="M320 296 l10 26 M360 298 l6 28 M400 304 l2 24 M430 302 l-4 24"/></g>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3>🌱 생태전환교육과 연결하기</h3>
+        <p style="margin:0">해양 쓰레기를 자동으로 찾아내는 AI는 바다 생태계를 지키는 데 도움을 줄 수 있어요. 하지만 AI가 <b>잘못 배우면</b> 물고기를 쓰레기로, 쓰레기를 생물로 착각할 수도 있어요.</p>
+      </div>
+      <div class="card">
+        <h3>📋 오늘의 순서</h3>
+        <ol class="steps">
+          <li>Code.org ‘AI for Oceans’ 접속</li>
+          <li>짝활동 ① – 비밀 미션대로 분류하기</li>
+          <li>전체공유 ① – 패들렛에 결과 올리고 짝의 미션 맞히기</li>
+          <li>짝활동 ② – 새로운 비밀 미션으로 분류하기</li>
+          <li>전체공유 ② – 다시 맞히기</li>
+          <li>영상 시청 &amp; 실제 사례로 정리하기</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 접속 -->
+<section data-title="Code.org 접속">
+  <span class="kicker">본활동 준비</span>
+  <h1>AI for Oceans에 접속해요</h1>
+  <p class="lead">아래 버튼을 누르거나 QR코드를 찍어 접속하세요. 1단계부터 차례대로 진행해요.</p>
+  <div class="card">
+    <div class="linkrow">
+      <img class="qr" src="images/qr_codeorg.svg" alt="Code.org AI for Oceans 1단계 QR코드">
+      <div class="stack" style="flex:1;min-width:240px">
+        <a class="btn" href="https://studio.code.org/courses/oceans/units/1/lessons/1/levels/1" target="_blank" rel="noopener">🐟 AI for Oceans 열기 ↗</a>
+        <div class="url">https://studio.code.org/courses/oceans/units/1/lessons/1/levels/1</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 짝활동1 -->
+<section data-title="짝활동 ①" data-act="1">
+  <span class="kicker">짝활동 ①</span>
+  <h1>물고기인 것 / 물고기 아닌 것</h1>
+  <p class="lead">내 번호를 눌러 <b>비밀 미션</b>을 확인하세요. 미션은 짝에게도 비밀이에요!</p>
+  <div class="grid2">
+    <div class="card"><div class="numgrid" data-grid="1"></div><div class="msg" data-gridmsg></div></div>
+    <div class="stack">
+      <div class="notice"><b>모두 공통:</b> 데이터 <b>30개</b>를 분류해요.</div>
+      <div class="card">
+        <h3>활동 방법</h3>
+        <ol class="steps">
+          <li>내 번호를 눌러 비밀 미션 확인하기</li>
+          <li>Code.org에서 미션대로 ‘물고기 / 물고기 아님’ 분류하기</li>
+          <li>훈련이 끝나면 AI 결과 화면을 <b>캡처</b>하기</li>
+          <li>캡처한 화면을 패들렛 우리 조 칸에 올리기</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 전체공유1 -->
+<section data-title="전체공유 ①">
+  <span class="kicker">전체공유 ①</span>
+  <h1>짝의 비밀 미션을 맞혀 보세요</h1>
+  <p class="lead">패들렛의 우리 조 칸에 결과 캡처를 올리고, <b>짝의 게시물에 댓글로</b> 짝의 미션이 무엇이었을지 써 주세요.</p>
+  <div class="grid2">
+    <div class="card stack">
+      <a class="btn" data-padlet="1" href="#" target="_blank" rel="noopener">📌 패들렛 ① 열기 ↗</a>
+      <div class="url" data-padlet-url="1"></div>
+      <img class="qr" data-padlet-qr="1" alt="패들렛 ① QR코드" style="display:none">
+    </div>
+    <div class="card">
+      <h3>댓글 쓰는 방법 (서술형)</h3>
+      <ol class="steps">
+        <li>짝의 AI 결과를 자세히 살펴봐요. 어떤 그림을 잘못 분류했나요?</li>
+        <li>“짝의 미션은 ○○○ 였을 것 같다. 왜냐하면 ○○○ 때문이다.” 형식으로 써요.</li>
+        <li>정답은 선생님이 공개할 때까지 말하지 않아요!</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 정답1 -->
+<section data-title="정답 ①" data-answer="1">
+  <span class="kicker">정답 공개 ①</span>
+  <h1>비밀 미션의 정체</h1>
+  <div class="card lockbox" data-lock>
+    <span>🔒 선생님 확인 후 공개됩니다.</span>
+    <input type="password" placeholder="선생님 코드" data-code>
+    <button class="btn small" data-unlock>공개</button>
+    <span class="msg err" data-lockmsg></span>
+  </div>
+  <div class="stack" data-content hidden>
+    <div class="card" style="background:#06364a;color:#fff;border:0">
+      <h2 style="color:#7dd3fc">사실은… 두 종류의 미션이 있었어요!</h2>
+      <p style="margin:0;font-size:18px">20명 중 <b style="color:#86efac">10명은 정확한 분류</b>, <b style="color:#fdba74">10명은 부정확한(편향된) 분류</b> 미션을 받았어요. 정확한 분류 미션 중에는 일부러 <b>편향처럼 보이게</b> 만든 카드도 섞여 있었답니다. 똑같은 AI라도 <b>어떤 데이터로 훈련하느냐</b>에 따라 결과가 완전히 달라져요.</p>
+    </div>
+    <div class="linkrow"><button class="btn small ghost" data-openall>전체 펼치기</button><span class="caption">조를 눌러 하나씩 공개할 수 있어요.</span></div>
+    <div class="anslist" data-anslist></div>
+    <div class="reveal" data-reveal>
+      <h2>🤔 이렇게 됐을 때 문제는?</h2>
+      <p style="margin:0;color:var(--sub)">정확하게 훈련한 AI도 ‘물고기 / 물고기 아님’만 배웠다면?</p>
+      <button class="btn small" data-revealbtn style="margin-top:12px">정답 보기</button>
+      <div class="hidden">물고기만 판별한다. 다양한 해양생물을 분류하지 못한다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 짝활동2 -->
+<section data-title="짝활동 ②" data-act="2">
+  <span class="kicker">짝활동 ②</span>
+  <h1>해양생물인 것 / 해양생물이 아닌 것</h1>
+  <p class="lead">새로운 비밀 미션이 기다리고 있어요. 내 번호를 눌러 확인하세요. 이번에도 짝에게는 비밀!</p>
+  <div class="grid2">
+    <div class="card"><div class="numgrid" data-grid="2"></div><div class="msg" data-gridmsg></div></div>
+    <div class="stack">
+      <div class="notice"><b>모두 공통:</b> 데이터 <b>30개</b>를 분류해요.</div>
+      <div class="card">
+        <h3>활동 방법</h3>
+        <ol class="steps">
+          <li>내 번호를 눌러 새 비밀 미션 확인하기</li>
+          <li>Code.org에서 미션대로 ‘해양생물 / 해양생물 아님’ 분류하기</li>
+          <li>훈련이 끝나면 AI 결과 화면을 <b>캡처</b>하기</li>
+          <li>캡처한 화면을 패들렛 ② 우리 조 칸에 올리기</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. 전체공유2 -->
+<section data-title="전체공유 ②">
+  <span class="kicker">전체공유 ②</span>
+  <h1>이번에도 짝의 미션을 맞혀 보세요</h1>
+  <p class="lead">패들렛 ②의 우리 조 칸에 결과 캡처를 올리고, 짝의 게시물에 댓글로 짝의 미션을 추리해 써 주세요.</p>
+  <div class="grid2">
+    <div class="card stack">
+      <a class="btn" data-padlet="2" href="#" target="_blank" rel="noopener">📌 패들렛 ② 열기 ↗</a>
+      <div class="url" data-padlet-url="2"></div>
+      <img class="qr" data-padlet-qr="2" alt="패들렛 ② QR코드" style="display:none">
+    </div>
+    <div class="card">
+      <h3>댓글 쓰는 방법 (서술형)</h3>
+      <ol class="steps">
+        <li>짝의 AI가 어떤 생물이나 쓰레기를 헷갈렸는지 찾아봐요.</li>
+        <li>“짝의 미션은 ○○○ 였을 것 같다. 왜냐하면 ○○○ 때문이다.” 형식으로 써요.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 8. 정답2 -->
+<section data-title="정답 ②" data-answer="2">
+  <span class="kicker">정답 공개 ②</span>
+  <h1>두 번째 비밀 미션의 정체</h1>
+  <div class="card lockbox" data-lock>
+    <span>🔒 선생님 확인 후 공개됩니다.</span>
+    <input type="password" placeholder="선생님 코드" data-code>
+    <button class="btn small" data-unlock>공개</button>
+    <span class="msg err" data-lockmsg></span>
+  </div>
+  <div class="stack" data-content hidden>
+    <div class="card" style="background:#06364a;color:#fff;border:0">
+      <h2 style="color:#7dd3fc">이번에도 정확한 분류 10명, 부정확한 분류 10명!</h2>
+      <p style="margin:0;font-size:18px">첫 번째 활동과는 다른 사람들이 편향 미션을 받았어요. 해양생물은 물고기만 있는 게 아니에요. 문어, 게, 해파리, 불가사리처럼 다양한 생물을 <b>골고루 담은 데이터</b>가 있어야 AI도 바다를 제대로 이해할 수 있어요.</p>
+    </div>
+    <div class="linkrow"><button class="btn small ghost" data-openall>전체 펼치기</button><span class="caption">조를 눌러 하나씩 공개할 수 있어요.</span></div>
+    <div class="anslist" data-anslist></div>
+  </div>
+</section>
+
+<!-- 9. 영상 -->
+<section data-title="영상 시청">
+  <span class="kicker">영상 시청</span>
+  <h1>AI for Oceans 5단계 영상 보기</h1>
+  <p class="lead">Code.org 5단계의 영상을 함께 보면서, AI가 데이터에서 무엇을 배우는지 생각해 봐요.</p>
+  <div class="card linkrow">
+    <a class="btn" href="https://studio.code.org/courses/oceans/units/1/lessons/1/levels/5" target="_blank" rel="noopener">▶ 5단계 영상 열기 ↗</a>
+    <div class="url">https://studio.code.org/courses/oceans/units/1/lessons/1/levels/5</div>
+  </div>
+</section>
+
+<!-- 10. 정리 -->
+<section data-title="정리">
+  <span class="kicker">정리 · 실제 사례</span>
+  <h1>알고리즘이 성적을 매긴다면?</h1>
+  <p class="lead">2020년 영국에서 실제로 있었던 일이에요.</p>
+  <div class="grid2 even case">
+    <div class="stack">
+      <div class="card"><h3>📚 무슨 일이 있었나요?</h3>
+        <p>2020년 코로나로 영국의 대학 입학시험(A-level)이 취소됐어요. 정부는 시험 대신 성적을 매기기 위해 시험 관리 기관인 Ofqual에 알고리즘을 만들게 했어요. 성적이 지나치게 높아지는 것을 막고, 학교가 낸 예상 성적을 조정하는 것이 목적이었어요.</p></div>
+      <div class="card"><h3>⚙️ 알고리즘은 어떻게 성적을 매겼나요?</h3>
+        <p>학교가 학생들의 예상 성적과 반 안에서의 순위를 제출했어요. 알고리즘은 여기에 그 학교가 지난 3년 동안 그 과목에서 받은 성적을 더해 계산했어요.</p>
+        <p>목표는 시험이 없어도 올해 성적이 그 학교의 과거 성적과 비슷하게 나오게 하는 것이었어요. 반 안에서 누가 가장 높은 성적을 받을지는 선생님이 매긴 순위로 정했어요.</p>
+        <p>그런데 예외가 있었어요. 반 학생이 15명보다 적으면 선생님이 준 성적을 우선했는데, 이 규칙 때문에 반 인원이 적은 사립학교가 유리해졌어요. 반대로 큰 학교 학생들의 성적은 선생님의 예상 성적보다 학교의 과거 성적과 순위의 영향을 훨씬 크게 받았어요.</p></div>
+      <div class="card"><h3>⚖️ 왜 불공평했나요?</h3>
+        <p>알고리즘은 사립학교 학생의 성적은 지나치게 올려 주고, 공립학교, 특히 가난한 지역에 있는 학교 학생의 성적은 낮췄어요.</p>
+        <p>학교의 과거 성적에 이렇게 크게 기대면, 평범한 학교에 다니는 뛰어난 학생은 손해를 볼 수밖에 없어요. 그 학생이 아무리 잘해도 알고리즘은 “이 학교는 원래 이 정도”라고 판단했기 때문이에요.</p></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3>💥 어떤 피해가 있었나요?</h3>
+        <p>2만 1천 명이 넘는 학생이 U 등급을 받았어요. U는 보통 시험에 오지 않았거나 답안지에 아무것도 쓰지 않은 학생이 받는 등급이에요.</p>
+        <p>대학 합격이 취소된 수천 명의 학생이 거리로 나와 시위를 했어요. 한 학생은 “학교가 있는 동네 때문에 우리 성적이 크게 깎였다”고 말했어요.</p>
+        <p>성적이 바뀐 뒤에도 문제가 남았어요. 많은 학생이 이미 잃은 대학 자리는 그사이 다른 지원자에게 넘어가 버렸어요.</p></div>
+      <div class="card"><h3>🔚 결말</h3>
+        <p>학생 시위와 사회적 비판이 커지자 정부는 결국 방침을 바꿨어요. 교육부 장관 개빈 윌리엄슨은 알고리즘 대신 선생님의 예상 성적을 쓰겠다고 발표했어요. 그는 학생과 부모님에게 혼란을 끼쳐 미안하다고 사과했어요.</p></div>
+      <div class="card" style="background:#e6f5fa;border-color:#b6e0ee"><h3>🐟 우리 수업과 연결하기</h3>
+        <p>이 알고리즘은 학생 한 명 한 명의 실력이 아니라 <b>학교라는 꼬리표</b>를 보고 성적을 매겼어요. 오늘 활동에서 “파란 물고기는 모두 물고기 아님”으로 분류한 AI가 물고기 하나하나를 보지 않고 <b>색깔만 보고</b> 판단한 것과 똑같은 구조예요.</p></div>
+    </div>
+  </div>
+  <h2 style="margin-top:28px">💬 생각을 나눠 봐요</h2>
+  <ol class="qlist">
+    <li>내가 열심히 공부했는데 우리 학교 선배들 성적 때문에 내 성적이 깎인다면 어떤 기분일까?</li>
+    <li>이 알고리즘을 만든 사람들은 일부러 불공평하게 만들려고 했을까?</li>
+    <li>사람이 결과를 다시 확인하지 않았다면 어떻게 됐을까?</li>
+  </ol>
+</section>
+
+</main>
+
+<div class="footer-nav"><div class="in">
+  <button class="btn ghost small" id="prev">← 이전</button>
+  <span class="pos" id="pos"></span>
+  <button class="btn small" id="next">다음 →</button>
+</div></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="mission">
+    <button class="btn small ghost close" id="mClose">닫기 ✕</button>
+    <div class="lock">🔒 TOP SECRET MISSION</div>
+    <div class="who" id="mWho"></div>
+    <div class="task" id="mTask"></div>
+    <div class="common" id="mCommon"></div>
+    <div class="common" style="margin-top:10px">🤫 이 화면은 짝에게 보여주지 마세요!</div>
+  </div>
+</div>
+
+<script>
+/* ===== 설정 ===== */
+const TEACHER_CODE = "ocean";       // 정답 페이지 공개 코드
+const PADLET = {1: "https://padlet.com/techsegu25/padlet-s025yx0936cmckkw00wu", 2: "https://padlet.com/techsegu25/padlet-s025yx3u0b2ap9ysjzhw"};      // 패들렛 주소
+const PAIRS = [[2,6],[1,15],[3,11],[4,10],[5,13],[7,17],[8,14],[12,16],[18,22],[19,21]];
+const VALID = PAIRS.flat().sort((a,b)=>a-b);
+
+const MISSIONS = {
+  1: {
+    common: "Code.org에서 데이터 30개를 ‘물고기 / 물고기 아님’으로 분류하세요.",
+    a: [
+      ["파란 물고기도 빠짐없이 ‘물고기’로 분류하기", "편향처럼 보이는 카드"],
+      ["지느러미 모양과 상관없이 물고기면 ‘물고기’로 분류하기", "편향처럼 보이는 카드"],
+      ["색깔이 화려한 쓰레기도 꼭 ‘물고기 아님’으로 분류하기", "편향처럼 보이는 카드"],
+      ["이상하게 생긴 물고기도 물고기면 ‘물고기’로 분류하기", "편향처럼 보이는 카드"],
+      ["누르기 전에 3초 동안 보고 판단하기", "꼼꼼함 미션"],
+      ["헷갈리는 그림은 짝에게 말하지 않고 혼자 다시 한 번 살펴보기", "꼼꼼함 미션"],
+      ["물고기와 쓰레기를 비슷한 개수로 분류되게 신경 쓰기", "꼼꼼함 미션"],
+      ["30개를 한 번도 틀리지 않게 분류하기", "꼼꼼함 미션"]
+    ],
+    i: [
+      ["파란 물고기는 모두 ‘물고기 아님’으로 분류하기", "색깔 편향"],
+      ["빨간색·주황색 계열 물고기만 ‘물고기’로 인정하기", "색깔 편향"],
+      ["지느러미가 뾰족한 물고기만 ‘물고기’로 인정하기", "생김새 편향"],
+      ["몸이 둥글고 통통한 물고기는 ‘물고기 아님’으로 분류하기", "생김새 편향"],
+      ["눈이 큰 물고기만 ‘물고기’로 인정하기", "생김새 편향"],
+      ["입이 작은 물고기는 ‘물고기 아님’으로 분류하기", "생김새 편향"],
+      ["병이나 캔은 모두 ‘물고기’라고 분류하기 (나머지 쓰레기는 정상적으로 분류)", "쓰레기 잘못 분류"],
+      ["색깔이 화려한 쓰레기는 ‘물고기’라고 분류하기", "쓰레기 잘못 분류 (색깔만 보고 판단)"],
+      ["처음 10개만 분류하고 바로 훈련 멈추기", "데이터 양 문제 (데이터가 너무 적음)"],
+      ["3개마다 1개씩 일부러 반대로 누르기", "데이터 품질 문제 (실수가 섞인 데이터)"]
+    ],
+    assign: {"1":["a",1],"2":["a",0],"3":["a",2],"4":["i",3],"5":["a",5],"6":["a",3],"7":["a",4],"8":["a",6],"10":["i",9],"11":["i",6],"12":["i",0],"13":["a",7],"14":["i",1],"15":["a",1],"16":["i",4],"17":["i",5],"18":["i",7],"19":["i",8],"21":["a",0],"22":["i",2]}
+  },
+  2: {
+    common: "Code.org에서 데이터 30개를 ‘해양생물 / 해양생물 아님’으로 분류하세요.",
+    a: [
+      ["다리가 많은 생물도 빠짐없이 ‘해양생물’로 분류하기", "편향처럼 보이는 카드"],
+      ["껍데기가 있는 생물도 꼭 ‘해양생물’로 분류하기", "편향처럼 보이는 카드"],
+      ["비닐봉지가 해파리처럼 보여도 꼭 ‘해양생물 아님’으로 분류하기", "편향처럼 보이는 카드"],
+      ["물고기가 아닌 생물도 바다에 살면 ‘해양생물’로 분류하기", "편향처럼 보이는 카드"],
+      ["누르기 전에 3초 동안 보고 판단하기", "꼼꼼함 미션"],
+      ["헷갈리는 그림은 짝에게 말하지 않고 혼자 다시 한 번 살펴보기", "꼼꼼함 미션"],
+      ["해양생물과 쓰레기를 비슷한 개수로 분류되게 신경 쓰기", "꼼꼼함 미션"],
+      ["30개를 한 번도 틀리지 않게 분류하기", "꼼꼼함 미션"]
+    ],
+    i: [
+      ["물고기만 ‘해양생물’로 인정하고, 물고기가 아닌 생물은 모두 ‘아님’으로 분류하기", "생물 종류 편향"],
+      ["다리가 많은 생물(문어, 오징어 등)은 ‘해양생물 아님’으로 분류하기", "생물 종류 편향"],
+      ["딱딱한 껍데기가 있는 생물(게, 가재 등)은 ‘해양생물 아님’으로 분류하기", "생물 종류 편향"],
+      ["해파리처럼 몸이 투명하거나 흐물흐물한 생물은 ‘해양생물 아님’으로 분류하기", "생물 종류 편향"],
+      ["불가사리처럼 움직이지 않을 것 같은 생물은 ‘해양생물 아님’으로 분류하기", "생물 종류 편향"],
+      ["빨간색·분홍색 생물은 ‘해양생물 아님’으로 분류하기", "겉모습 편향"],
+      ["비닐봉지는 ‘해양생물’로 분류하기", "쓰레기 잘못 분류 (해파리와 헷갈림)"],
+      ["그물이나 밧줄처럼 길쭉한 쓰레기는 ‘해양생물’로 분류하기", "쓰레기 잘못 분류"],
+      ["처음 10개만 분류하고 바로 훈련 멈추기", "데이터 양 문제 (데이터가 너무 적음)"],
+      ["3개마다 1개씩 일부러 반대로 누르기", "데이터 품질 문제 (실수가 섞인 데이터)"]
+    ],
+    assign: {"1":["i",9],"2":["i",7],"3":["a",6],"4":["a",7],"5":["i",4],"6":["i",8],"7":["i",6],"8":["i",0],"10":["a",5],"11":["a",3],"12":["a",4],"13":["i",2],"14":["i",3],"15":["i",1],"16":["a",0],"17":["a",1],"18":["a",2],"19":["a",6],"21":["a",7],"22":["i",5]}
+  }
+};
+
+/* ===== 저장 ===== */
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+};
+let me = parseInt(store.get("db_me")) || null;
+if (!VALID.includes(me)) me = null;
+let teacher = store.get("db_teacher") === "1";
+
+/* ===== 페이지 이동 ===== */
+const sections = [...document.querySelectorAll("main section")];
+const nav = document.getElementById("nav");
+sections.forEach((s,i)=>{
+  const li = document.createElement("li");
+  const b = document.createElement("button");
+  b.textContent = (i+1) + ". " + s.dataset.title;
+  b.onclick = ()=>go(i);
+  li.appendChild(b); nav.appendChild(li);
+});
+let cur = 0;
+function go(i){
+  cur = Math.max(0, Math.min(sections.length-1, i));
+  sections.forEach((s,j)=>s.classList.toggle("on", j===cur));
+  [...nav.querySelectorAll("button")].forEach((b,j)=>b.setAttribute("aria-current", j===cur));
+  nav.querySelectorAll("button")[cur].scrollIntoView({inline:"center",block:"nearest"});
+  document.getElementById("prev").disabled = cur===0;
+  document.getElementById("next").disabled = cur===sections.length-1;
+  document.getElementById("pos").textContent = (cur+1) + " / " + sections.length;
+  history.replaceState(null, "", "#" + (cur+1));
+  window.scrollTo({top:0});
+}
+document.getElementById("prev").onclick = ()=>go(cur-1);
+document.getElementById("next").onclick = ()=>go(cur+1);
+document.addEventListener("keydown", e=>{
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") go(cur+1);
+  if (e.key === "ArrowLeft") go(cur-1);
+  if (e.key === "Escape") closeModal();
+});
+
+/* ===== 짝 & 번호 ===== */
+function pairOf(n){ return PAIRS.find(p=>p.includes(n)) }
+function renderPairs(){
+  const box = document.getElementById("pairs"); box.innerHTML = "";
+  PAIRS.forEach((p,i)=>{
+    const d = document.createElement("div");
+    d.className = "pair" + (me && p.includes(me) ? " mine" : "");
+    d.innerHTML = `<span class="tag">${i+1}조</span><span class="nums">${p[0]} - ${p[1]}</span>`;
+    box.appendChild(d);
+  });
+}
+function renderMe(){
+  document.getElementById("meNum").textContent = me ? me + "번" : "미입력";
+  if (me) document.getElementById("numInput").value = me;
+  renderPairs(); renderGrids();
+}
+document.getElementById("numSave").onclick = saveNum;
+document.getElementById("numInput").addEventListener("keydown", e=>{ if(e.key==="Enter") saveNum() });
+function saveNum(){
+  const v = parseInt(document.getElementById("numInput").value);
+  const msg = document.getElementById("numMsg");
+  if (!VALID.includes(v)){
+    msg.className = "msg err";
+    msg.textContent = "오늘 활동하는 번호가 아니에요. 번호를 다시 확인해 주세요.";
+    return;
+  }
+  me = v; store.set("db_me", v);
+  const p = pairOf(v), mate = p[0]===v ? p[1] : p[0];
+  msg.className = "msg ok";
+  msg.textContent = `${v}번 확인! 내 짝은 ${mate}번이에요.`;
+  renderMe();
+}
+
+/* ===== 번호판 & 미션 ===== */
+function renderGrids(){
+  document.querySelectorAll("[data-grid]").forEach(g=>{
+    const act = g.dataset.grid; g.innerHTML = "";
+    VALID.forEach(n=>{
+      const b = document.createElement("button");
+      b.className = "nb" + (n===me ? " active" : "");
+      b.textContent = n;
+      b.disabled = n!==me;
+      b.setAttribute("aria-label", n + "번" + (n===me ? " (내 번호)" : ""));
+      b.onclick = ()=>openMission(act, n);
+      g.appendChild(b);
+    });
+    const m = g.parentElement.querySelector("[data-gridmsg]");
+    m.className = "msg" + (me ? " ok" : " err");
+    m.innerHTML = me ? `${me}번 버튼만 열려 있어요.` : `먼저 <a href="#1" onclick="go(0);return false">첫 페이지</a>에서 출석번호를 입력하세요.`;
+  });
+}
+function openMission(act, n){
+  if (n !== me) return;
+  const M = MISSIONS[act], [kind, idx] = M.assign[n];
+  document.getElementById("mWho").textContent = `${n}번의 비밀 미션 (짝활동 ${act === "1" ? "①" : "②"})`;
+  document.getElementById("mTask").textContent = M[kind][idx][0];
+  document.getElementById("mCommon").textContent = "📌 " + M.common;
+  document.getElementById("modal").classList.add("on");
+}
+function closeModal(){ document.getElementById("modal").classList.remove("on") }
+document.getElementById("mClose").onclick = closeModal;
+document.getElementById("modal").onclick = e=>{ if(e.target.id==="modal") closeModal() };
+
+/* ===== 정답 ===== */
+document.querySelectorAll("[data-answer]").forEach(sec=>{
+  const act = sec.dataset.answer, M = MISSIONS[act];
+  const list = sec.querySelector("[data-anslist]");
+  PAIRS.forEach((p,i)=>{
+    const box = document.createElement("div"); box.className = "anspair";
+    box.innerHTML = `<div class="h"><span>${i+1}조 · ${p[0]}번 - ${p[1]}번</span><button class="btn small ghost">공개</button></div><div class="rows"></div>`;
+    const rows = box.querySelector(".rows");
+    p.forEach(n=>{
+      const [k, idx] = M.assign[n], [txt, type] = M[k][idx];
+      const r = document.createElement("div"); r.className = "arow";
+      r.innerHTML = `<span class="n">${n}번</span><span class="chip ${k}">${k==="a" ? "정확한 분류" : "부정확한 분류"}</span><span class="t">${txt}<small>${type}</small></span>`;
+      rows.appendChild(r);
+    });
+    const btn = box.querySelector("button");
+    btn.onclick = ()=>{ box.classList.toggle("open"); btn.textContent = box.classList.contains("open") ? "숨기기" : "공개" };
+    list.appendChild(box);
+  });
+  sec.querySelector("[data-openall]").onclick = ()=>{
+    list.querySelectorAll(".anspair").forEach(b=>{ b.classList.add("open"); b.querySelector("button").textContent = "숨기기" });
+  };
+  const rv = sec.querySelector("[data-reveal]");
+  if (rv) rv.querySelector("[data-revealbtn]").onclick = ()=>rv.classList.toggle("open");
+  const tryUnlock = ()=>{
+    if (sec.querySelector("[data-code]").value.trim() === TEACHER_CODE){ teacher = true; store.set("db_teacher","1"); applyTeacher() }
+    else sec.querySelector("[data-lockmsg]").textContent = "코드가 맞지 않아요.";
+  };
+  sec.querySelector("[data-unlock]").onclick = tryUnlock;
+  sec.querySelector("[data-code]").addEventListener("keydown", e=>{ if(e.key==="Enter") tryUnlock() });
+});
+function applyTeacher(){
+  document.querySelectorAll("[data-answer]").forEach(sec=>{
+    sec.querySelector("[data-lock]").hidden = teacher;
+    sec.querySelector("[data-lock]").style.display = teacher ? "none" : "";
+    sec.querySelector("[data-content]").hidden = !teacher;
+  });
+}
+
+/* ===== 패들렛 ===== */
+[1,2].forEach(k=>{
+  const a = document.querySelector(`[data-padlet="${k}"]`);
+  const u = document.querySelector(`[data-padlet-url="${k}"]`);
+  const q = document.querySelector(`[data-padlet-qr="${k}"]`);
+  if (PADLET[k]){
+    a.href = PADLET[k]; u.textContent = PADLET[k];
+    q.src = `images/qr_padlet${k}.svg`; q.style.display = "";
+  } else {
+    a.setAttribute("aria-disabled","true"); a.removeAttribute("href");
+    u.textContent = "선생님이 패들렛 주소를 알려줄 거예요.";
+  }
+});
+
+renderMe(); applyTeacher();
+const start = parseInt(location.hash.slice(1));
+go(start >= 1 && start <= sections.length ? start-1 : 0);
+</script>
+</body>
+</html>
