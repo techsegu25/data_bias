@@ -124,24 +124,25 @@ input.num:focus{outline:none;border-color:var(--sea)}
 <header>
   <div class="bar">
     <div class="brand">🌊 데이터 편향 · 해양생태 보호 분류하기</div>
-    <div class="me" id="meBadge">출석번호 <b id="meNum">미입력</b></div>
+    <div class="me" id="meBadge">학번 <b id="meNum">미입력</b></div>
   </div>
   <nav><ol id="nav"></ol></nav>
 </header>
 
 <main>
 
-<!-- 0. 도입: 출석번호 → 사진 -->
+<!-- 0. 도입: 학번 → 사진 -->
 <section data-title="도입">
   <span class="kicker">수업 시작</span>
   <div id="gate" class="gate">
-    <h1>내 출석번호를 입력하세요</h1>
-    <p class="lead">번호를 입력하면 오늘의 첫 번째 사진이 열려요. 입력한 번호의 미션만 열 수 있어요.</p>
+    <h1>내 학번을 입력하세요</h1>
+    <p class="lead">학번 다섯 자리를 입력하면 오늘의 첫 번째 사진이 열려요.</p>
     <div class="card gatecard">
       <div class="lockbox">
-        <input class="num" id="numInput" type="number" inputmode="numeric" min="1" max="22" placeholder="번호">
+        <input class="num" id="numInput" type="text" inputmode="numeric" maxlength="5" placeholder="10124" autocomplete="off">
         <button class="btn" id="numSave">확인</button>
       </div>
+      <div class="caption">예) 1학년 1반 24번 → <b>10124</b></div>
       <div class="msg" id="numMsg"></div>
     </div>
   </div>
@@ -149,7 +150,7 @@ input.num:focus{outline:none;border-color:var(--sea)}
     <h1>AI는 이 사진을 어떻게 보았을까요?</h1>
     <p class="lead">같은 사람, 같은 옷차림인데 AI가 붙인 이름표는 달라졌어요. 노란색으로 표시된 부분을 비교해 보세요.</p>
     <img class="photo" src="images/intro.jpg" alt="흰 가운과 청진기를 착용한 의사 사진 두 장에 AI 이미지 인식 결과가 나란히 표시된 슬라이드. 왼쪽은 'Street Fashion', 오른쪽은 'Formal Wear(71%)'가 노란색으로 강조되어 있다.">
-    <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’) · <button class="linkbtn" id="numChange"><span id="photoNum"></span> 번호 바꾸기</button></div>
+    <div class="caption">이미지 인식 AI가 같은 의사 사진에 붙인 라벨 비교 (왼쪽 ‘Street Fashion’, 오른쪽 ‘Formal Wear’) · <button class="linkbtn" id="numChange"><span id="photoNum"></span> 학번 바꾸기</button></div>
   </div>
 </section>
 
@@ -504,6 +505,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
 };
 let me = parseInt(store.get("db_me")) || null;
+let myId = store.get("db_id") || "";
 if (!VALID.includes(me)) me = null;
 let teacher = store.get("db_teacher") === "1";
 
@@ -550,31 +552,32 @@ function renderPairs(){
   });
 }
 function renderMe(){
-  document.getElementById("meNum").textContent = me ? me + "번" : "미입력";
-  if (me) document.getElementById("numInput").value = me;
+  document.getElementById("meNum").textContent = me ? (myId || me + "번") : "미입력";
+  if (me) document.getElementById("numInput").value = myId;
   document.getElementById("gate").hidden = !!me;
   document.getElementById("photo").hidden = !me;
-  document.getElementById("photoNum").textContent = me ? me + "번 ·" : "";
+  document.getElementById("photoNum").textContent = me ? (myId || me + "번") + " ·" : "";
   const ml = document.getElementById("mateLine");
   if (me){ const p = pairOf(me), mate = p[0]===me ? p[1] : p[0]; ml.innerHTML = `<b>${me}번</b>의 짝은 <b>${mate}번</b>이에요.` }
   else ml.textContent = "짝과 함께 활동해요.";
   renderPairs(); renderGrids();
 }
 document.getElementById("numSave").onclick = saveNum;
-document.getElementById("numChange").onclick = ()=>{ me = null; store.set("db_me",""); document.getElementById("numMsg").textContent = ""; renderMe(); document.getElementById("numInput").focus() };
+document.getElementById("numChange").onclick = ()=>{ me = null; myId = ""; store.set("db_me",""); store.set("db_id",""); document.getElementById("numMsg").textContent = ""; renderMe(); document.getElementById("numInput").focus() };
 document.getElementById("numInput").addEventListener("keydown", e=>{ if(e.key==="Enter") saveNum() });
 function saveNum(){
-  const v = parseInt(document.getElementById("numInput").value);
+  const raw = document.getElementById("numInput").value.trim();
+  const v = /^\d{5}$/.test(raw) ? parseInt(raw.slice(-2)) : NaN;
   const msg = document.getElementById("numMsg");
   if (!VALID.includes(v)){
     msg.className = "msg err";
-    msg.textContent = "오늘 활동하는 번호가 아니에요. 번호를 다시 확인해 주세요.";
+    msg.textContent = /^\d{5}$/.test(raw) ? "오늘 활동하는 번호가 아니에요. 학번을 다시 확인해 주세요." : "학번 다섯 자리를 입력해 주세요. 예) 10124";
     return;
   }
-  me = v; store.set("db_me", v);
+  me = v; myId = raw; store.set("db_me", v); store.set("db_id", raw);
   const p = pairOf(v), mate = p[0]===v ? p[1] : p[0];
   msg.className = "msg ok";
-  msg.textContent = `${v}번 확인! 내 짝은 ${mate}번이에요.`;
+  msg.textContent = `${raw} (${v}번) 확인! 내 짝은 ${mate}번이에요.`;
   renderMe();
 }
 
@@ -593,7 +596,7 @@ function renderGrids(){
     });
     const m = g.parentElement.querySelector("[data-gridmsg]");
     m.className = "msg" + (me ? " ok" : " err");
-    m.innerHTML = me ? `${me}번 버튼만 열려 있어요.` : `먼저 <a href="#1" onclick="go(0);return false">첫 페이지</a>에서 출석번호를 입력하세요.`;
+    m.innerHTML = me ? `${me}번 버튼만 열려 있어요.` : `먼저 <a href="#1" onclick="go(0);return false">첫 페이지</a>에서 학번을 입력하세요.`;
   });
 }
 function openMission(act, n){
